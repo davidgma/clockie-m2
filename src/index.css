@@ -1,0 +1,15 @@
+/*
+ * Clockie m2 — Downloader SPA Global Stylesheet
+ *
+ * Purpose:
+ * - Loads Tailwind CSS v4 and keeps all text selectable and copyable across the download page.
+ */
+
+@import "tailwindcss";
+
+html,
+body {
+  background-color: #ffffff;
+  color: #0f172a;
+  user-select: text;
+}

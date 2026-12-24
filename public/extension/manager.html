@@ -1,0 +1,1717 @@
+<!--
+  Clockie m2 — Full-Screen Snippet Manager & Cloud Backup UI
+
+  Purpose:
+  - Provides the two-pane snippet manager, offline Emoji/Lucide/URL/SVG icon pickers,
+    global trigger shortcut editor, Clockie H2 Bridge v1.6 cloud browser, and JSON import/export dialogs.
+-->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Clockie m2 · Snippet manager</title>
+    <style>
+      /* Clean light theme favouring blue, green, and red; all text remains selectable; no block capitals. */
+      * {
+        box-sizing: border-box;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background-color: #f8fafc;
+        color: #0f172a;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-size: 13.5px;
+        line-height: 1.45;
+        user-select: text;
+      }
+
+      .app-shell {
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      /* Top header bar */
+      .top-header {
+        background-color: #ffffff;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 10px 18px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        flex-shrink: 0;
+      }
+
+      .brand-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .brand-icon {
+        width: 28px;
+        height: 28px;
+        display: block;
+      }
+
+      .brand-title {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+        color: #0f172a;
+      }
+
+      .brand-subtitle {
+        font-size: 12px;
+        color: #475569;
+      }
+
+      .header-controls {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .control-cluster {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 10px;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        background-color: #f8fafc;
+      }
+
+      .shortcut-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 8px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background-color: #ffffff;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        font-weight: 600;
+        color: #0f172a;
+      }
+
+      .shortcut-badge.is-disabled {
+        color: #64748b;
+        background-color: #f1f5f9;
+      }
+
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: #16a34a;
+        display: inline-block;
+        flex-shrink: 0;
+      }
+
+      .shortcut-badge.is-disabled .status-dot {
+        background-color: #94a3b8;
+      }
+
+      .h2-toggle-wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: #0f172a;
+        cursor: pointer;
+      }
+
+      .h2-toggle-wrap.is-inactive {
+        color: #64748b;
+        cursor: not-allowed;
+      }
+
+      .h2-status-note {
+        font-size: 11.5px;
+        color: #475569;
+      }
+
+      .h2-status-note.is-connected {
+        color: #15803d;
+        font-weight: 500;
+      }
+
+      .h2-status-note.is-warning {
+        color: #dc2626;
+      }
+
+      /* Standard buttons */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 7px;
+        border: 1px solid #cbd5e1;
+        background-color: #ffffff;
+        color: #0f172a;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.12s ease, border-color 0.12s ease;
+      }
+
+      .btn:hover:not(:disabled) {
+        background-color: #f1f5f9;
+        border-color: #94a3b8;
+      }
+
+      .btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+
+      .btn-sm {
+        padding: 4px 9px;
+        font-size: 12px;
+      }
+
+      .btn-primary {
+        border-color: #2563eb;
+        background-color: #2563eb;
+        color: #ffffff;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background-color: #1d4ed8;
+        border-color: #1d4ed8;
+      }
+
+      .btn-green {
+        border-color: #16a34a;
+        background-color: #16a34a;
+        color: #ffffff;
+      }
+
+      .btn-green:hover:not(:disabled) {
+        background-color: #15803d;
+        border-color: #15803d;
+      }
+
+      .btn-danger {
+        border-color: #dc2626;
+        background-color: #ffffff;
+        color: #dc2626;
+      }
+
+      .btn-danger:hover:not(:disabled) {
+        background-color: #fef2f2;
+        border-color: #b91c1c;
+      }
+
+      .btn-danger-solid {
+        border-color: #dc2626;
+        background-color: #dc2626;
+        color: #ffffff;
+      }
+
+      .btn-danger-solid:hover:not(:disabled) {
+        background-color: #b91c1c;
+      }
+
+      /* Conditional Clockie H2 authorisation info strip */
+      .h2-auth-banner {
+        background-color: #eff6ff;
+        border-bottom: 1px solid #bfdbfe;
+        padding: 8px 18px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        font-size: 12.5px;
+        color: #1e3a8a;
+        flex-shrink: 0;
+      }
+
+      .h2-auth-actions {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .h2-auth-code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        background-color: #ffffff;
+        border: 1px solid #93c5fd;
+        border-radius: 5px;
+        padding: 2px 7px;
+        color: #0f172a;
+        font-weight: 600;
+      }
+
+      /* Main two-panel resizable layout */
+      .workspace {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        overflow: hidden;
+      }
+
+      /* Left side panel */
+      .sidebar {
+        width: 320px;
+        min-width: 240px;
+        max-width: 560px;
+        background-color: #ffffff;
+        border-right: 1px solid #e2e8f0;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        flex-shrink: 0;
+      }
+
+      .sidebar-header {
+        padding: 12px;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .sidebar-title-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .sidebar-title {
+        font-size: 13.5px;
+        font-weight: 600;
+        color: #0f172a;
+      }
+
+      .sidebar-count {
+        font-size: 12px;
+        color: #475569;
+      }
+
+      .search-input {
+        width: 100%;
+        padding: 7px 10px;
+        border: 1px solid #cbd5e1;
+        border-radius: 7px;
+        font-size: 13px;
+        color: #0f172a;
+        background-color: #ffffff;
+      }
+
+      .search-input:focus {
+        outline: 2px solid #93c5fd;
+        border-color: #2563eb;
+      }
+
+      .sidebar-conflict-banner {
+        margin: 8px 12px 0 12px;
+        padding: 8px 10px;
+        border: 1px solid #fca5a5;
+        border-radius: 7px;
+        background-color: #fef2f2;
+        color: #991b1b;
+        font-size: 12px;
+      }
+
+      .snippet-list {
+        flex: 1;
+        overflow-y: auto;
+        padding: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .snippet-row {
+        width: 100%;
+        text-align: left;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        background-color: #ffffff;
+        padding: 9px 10px;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        transition: background-color 0.1s ease, border-color 0.1s ease;
+      }
+
+      .snippet-row:hover {
+        background-color: #f8fafc;
+        border-color: #cbd5e1;
+      }
+
+      .snippet-row.is-selected {
+        border-color: #2563eb;
+        background-color: #eff6ff;
+      }
+
+      /* Red highlighting for prefix-conflicting or unreachable snippets */
+      .snippet-row.has-conflict {
+        border-color: #dc2626;
+        background-color: #fef2f2;
+      }
+
+      .snippet-row.has-conflict.is-selected {
+        border-color: #b91c1c;
+        box-shadow: inset 0 0 0 1px #dc2626;
+      }
+
+      .snippet-row-main {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-width: 0;
+      }
+
+      .snippet-row-name {
+        flex: 1;
+        min-width: 0;
+        font-weight: 600;
+        font-size: 13px;
+        color: #0f172a;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .snippet-row.has-conflict .snippet-row-name {
+        color: #991b1b;
+      }
+
+      .snippet-key-badge {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 2px 7px;
+        border-radius: 5px;
+        border: 1px solid #cbd5e1;
+        background-color: #f8fafc;
+        color: #0f172a;
+        flex-shrink: 0;
+        max-width: 110px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .snippet-row.has-conflict .snippet-key-badge {
+        border-color: #f87171;
+        background-color: #fee2e2;
+        color: #991b1b;
+      }
+
+      .default-tag {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 1px 6px;
+        border-radius: 4px;
+        border: 1px solid #86efac;
+        background-color: #f0fdf4;
+        color: #15803d;
+        flex-shrink: 0;
+      }
+
+      .snippet-row-conflict {
+        font-size: 11.5px;
+        color: #b91c1c;
+        padding-left: 29px;
+      }
+
+      .empty-list-msg {
+        padding: 24px 12px;
+        text-align: center;
+        color: #64748b;
+        font-size: 13px;
+      }
+
+      /* Draggable vertical splitter bar */
+      .splitter {
+        width: 8px;
+        cursor: col-resize;
+        background-color: #f1f5f9;
+        border-right: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition: background-color 0.12s ease;
+      }
+
+      .splitter:hover,
+      .splitter.is-dragging {
+        background-color: #dbeafe;
+      }
+
+      .splitter-grip {
+        width: 2px;
+        height: 36px;
+        border-radius: 2px;
+        background-color: #94a3b8;
+      }
+
+      .splitter:hover .splitter-grip,
+      .splitter.is-dragging .splitter-grip {
+        background-color: #2563eb;
+      }
+
+      /* Right main panel */
+      .main-panel {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background-color: #f8fafc;
+      }
+
+      .main-topbar {
+        padding: 12px 20px;
+        background-color: #ffffff;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+
+      .feedback-banner {
+        font-size: 12.5px;
+        font-weight: 500;
+        padding: 5px 10px;
+        border-radius: 6px;
+        border: 1px solid #86efac;
+        background-color: #f0fdf4;
+        color: #15803d;
+      }
+
+      .feedback-banner.is-error {
+        border-color: #fca5a5;
+        background-color: #fef2f2;
+        color: #b91c1c;
+      }
+
+      .unsaved-guard-bar {
+        padding: 10px 20px;
+        background-color: #eff6ff;
+        border-bottom: 1px solid #93c5fd;
+        color: #1e3a8a;
+        font-size: 12.5px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+
+      .unsaved-guard-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .unsaved-badge {
+        font-size: 12px;
+        font-weight: 600;
+        color: #1d4ed8;
+        background-color: #eff6ff;
+        border: 1px solid #bfdbfe;
+        border-radius: 5px;
+        padding: 3px 8px;
+      }
+
+      .editor-scroll {
+        flex: 1;
+        overflow-y: auto;
+        padding: 18px 22px 28px 22px;
+      }
+
+      .editor-empty {
+        max-width: 640px;
+        margin: 40px auto;
+        padding: 28px;
+        background-color: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        text-align: center;
+        color: #475569;
+      }
+
+      .editor-empty-title {
+        margin: 0 0 12px 0;
+        font-size: 14px;
+        font-weight: 600;
+        color: #0f172a;
+      }
+
+      .editor-empty-body {
+        margin: 0;
+      }
+
+      .editor-card {
+        max-width: 860px;
+        background-color: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 20px 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .editor-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #e2e8f0;
+      }
+
+      .editor-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .editor-heading {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+        color: #0f172a;
+      }
+
+      .editor-grid-2 {
+        display: grid;
+        grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+        gap: 14px;
+      }
+
+      @media (max-width: 820px) {
+        .editor-grid-2 {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .field-label {
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #0f172a;
+      }
+
+      .required-mark {
+        color: #dc2626;
+      }
+
+      .text-input,
+      .textarea-input,
+      .select-input {
+        width: 100%;
+        padding: 8px 10px;
+        border: 1px solid #cbd5e1;
+        border-radius: 7px;
+        font-family: inherit;
+        font-size: 13.5px;
+        color: #0f172a;
+        background-color: #ffffff;
+      }
+
+      .text-input.is-mono,
+      .textarea-input.is-mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      .textarea-input {
+        min-height: 110px;
+        resize: vertical;
+        line-height: 1.5;
+      }
+
+      .text-input:focus,
+      .textarea-input:focus,
+      .select-input:focus {
+        outline: 2px solid #93c5fd;
+        border-color: #2563eb;
+      }
+
+      .field-hint {
+        font-size: 12px;
+        color: #475569;
+      }
+
+      .alert-box {
+        padding: 9px 11px;
+        border-radius: 7px;
+        font-size: 12.5px;
+        line-height: 1.45;
+      }
+
+      .alert-red {
+        border: 1px solid #fca5a5;
+        background-color: #fef2f2;
+        color: #991b1b;
+      }
+
+      .alert-blue {
+        border: 1px solid #bfdbfe;
+        background-color: #eff6ff;
+        color: #1e3a8a;
+      }
+
+      .checkbox-row {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: #0f172a;
+        cursor: pointer;
+      }
+
+      /* Placeholder helper bar */
+      .placeholder-bar {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .placeholder-label {
+        font-size: 12px;
+        color: #475569;
+        margin-right: 2px;
+      }
+
+      .placeholder-btn {
+        padding: 3px 8px;
+        border: 1px solid #bfdbfe;
+        border-radius: 5px;
+        background-color: #eff6ff;
+        color: #1d4ed8;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11.5px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .placeholder-btn:hover {
+        background-color: #dbeafe;
+      }
+
+      .live-preview-box {
+        padding: 8px 10px;
+        border: 1px solid #e2e8f0;
+        border-radius: 7px;
+        background-color: #f8fafc;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        color: #0f172a;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      /* Icon selector section */
+      .icon-section {
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 14px;
+        background-color: #f8fafc;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .icon-section-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .icon-preview-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 10px;
+        border: 1px solid #cbd5e1;
+        border-radius: 7px;
+        background-color: #ffffff;
+        font-size: 12.5px;
+        color: #0f172a;
+      }
+
+      .icon-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .icon-tab {
+        padding: 5px 11px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background-color: #ffffff;
+        color: #334155;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .icon-tab:hover {
+        border-color: #2563eb;
+      }
+
+      .icon-tab.is-active {
+        border-color: #2563eb;
+        background-color: #2563eb;
+        color: #ffffff;
+      }
+
+      .icon-pane {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .icon-search-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .icon-search-row .search-input {
+        flex: 1;
+        min-width: 180px;
+      }
+
+      .select-auto-wide {
+        width: auto;
+        min-width: 170px;
+      }
+
+      .select-auto-med {
+        width: auto;
+        min-width: 150px;
+      }
+
+      .icon-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+        gap: 6px;
+        max-height: 210px;
+        overflow-y: auto;
+        padding: 8px;
+        border: 1px solid #e2e8f0;
+        border-radius: 7px;
+        background-color: #ffffff;
+      }
+
+      .icon-cell {
+        height: 40px;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        background-color: #f8fafc;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        padding: 0;
+        font-size: 20px;
+      }
+
+      .icon-cell:hover {
+        border-color: #93c5fd;
+        background-color: #eff6ff;
+      }
+
+      .icon-cell.is-selected {
+        border-color: #2563eb;
+        background-color: #dbeafe;
+      }
+
+      .icon-grid-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 12px;
+        color: #475569;
+      }
+
+      .color-picker-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .color-picker-row input[type="color"] {
+        width: 36px;
+        height: 30px;
+        padding: 1px;
+        border: 1px solid #cbd5e1;
+        border-radius: 5px;
+        background-color: #ffffff;
+        cursor: pointer;
+      }
+
+      .hex-small {
+        width: 88px;
+        padding: 5px 8px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+      }
+
+      .color-swatch-btn {
+        width: 22px;
+        height: 22px;
+        border-radius: 5px;
+        border: 1px solid rgba(15, 23, 42, 0.25);
+        cursor: pointer;
+        padding: 0;
+      }
+
+      .swatch-blue { background-color: #2563EB; }
+      .swatch-deep-blue { background-color: #1D4ED8; }
+      .swatch-green { background-color: #16A34A; }
+      .swatch-emerald { background-color: #059669; }
+      .swatch-red { background-color: #DC2626; }
+      .swatch-slate { background-color: #0F172A; }
+
+      .textarea-compact {
+        min-height: 92px;
+      }
+
+      .url-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .url-row .text-input {
+        flex: 1;
+        min-width: 220px;
+      }
+
+      /* Editor footer actions */
+      .editor-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding-top: 12px;
+        border-top: 1px solid #e2e8f0;
+      }
+
+      .delete-zone {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .delete-confirm-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .delete-confirm-text {
+        font-size: 12.5px;
+        color: #991b1b;
+        font-weight: 600;
+      }
+
+      .save-zone {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      /* Shared modal styles */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background-color: rgba(15, 23, 42, 0.45);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        z-index: 100;
+      }
+
+      .modal-card {
+        width: 100%;
+        max-width: 560px;
+        max-height: calc(100vh - 40px);
+        overflow-y: auto;
+        background-color: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 11px;
+        padding: 18px 20px;
+        box-shadow: 0 16px 40px rgba(15, 23, 42, 0.22);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .modal-card.modal-wide {
+        max-width: 680px;
+      }
+
+      .modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #e2e8f0;
+      }
+
+      .modal-title {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+        color: #0f172a;
+      }
+
+      .modal-footer {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        padding-top: 8px;
+        border-top: 1px solid #e2e8f0;
+      }
+
+      /* Trigger modal modifiers */
+      .modifiers-row {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px;
+      }
+
+      .modifier-option {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 7px 6px;
+        border: 1px solid #cbd5e1;
+        border-radius: 7px;
+        background-color: #f8fafc;
+        font-size: 12.5px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      .modifier-option:has(input:checked) {
+        border-color: #2563eb;
+        background-color: #eff6ff;
+      }
+
+      /* Clockie H2 Bridge File Browser styles */
+      .h2-browser-toolbar {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .h2-path-bar {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 4px;
+        padding: 6px 10px;
+        border: 1px solid #e2e8f0;
+        border-radius: 7px;
+        background-color: #f8fafc;
+        font-size: 12.5px;
+      }
+
+      .h2-crumb-btn {
+        border: none;
+        background: transparent;
+        color: #1d4ed8;
+        font-weight: 600;
+        font-size: 12.5px;
+        cursor: pointer;
+        padding: 2px 4px;
+        border-radius: 4px;
+      }
+
+      .h2-crumb-btn:hover {
+        background-color: #dbeafe;
+      }
+
+      .h2-file-list {
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        max-height: 260px;
+        min-height: 150px;
+        overflow-y: auto;
+        background-color: #ffffff;
+      }
+
+      .h2-file-row {
+        width: 100%;
+        border: none;
+        border-bottom: 1px solid #f1f5f9;
+        background-color: #ffffff;
+        padding: 8px 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        cursor: pointer;
+        text-align: left;
+        font-size: 13px;
+        color: #0f172a;
+      }
+
+      .h2-file-row:hover {
+        background-color: #f8fafc;
+      }
+
+      .h2-file-row.is-selected {
+        background-color: #eff6ff;
+        color: #1d4ed8;
+        font-weight: 600;
+      }
+
+      .h2-file-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        flex: 1;
+      }
+
+      .h2-file-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .h2-file-meta {
+        font-size: 11.5px;
+        color: #64748b;
+        flex-shrink: 0;
+      }
+
+      .h2-new-folder-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        border: 1px solid #bfdbfe;
+        border-radius: 7px;
+        background-color: #eff6ff;
+      }
+
+      .h2-crumb-sep {
+        color: #94a3b8;
+      }
+
+      .h2-json-toggle {
+        margin-left: auto;
+        font-size: 12px;
+      }
+
+      .input-compact {
+        padding: 5px 8px;
+      }
+
+      .overwrite-msg {
+        margin-bottom: 8px;
+      }
+
+      .overwrite-actions {
+        display: flex;
+        gap: 8px;
+      }
+
+      .btn-push-left {
+        margin-right: auto;
+      }
+
+      .checkbox-bold {
+        font-weight: 600;
+      }
+
+      .mono-preview {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      .import-modes-field {
+        gap: 8px;
+      }
+
+      .merge-strategy-row {
+        padding-left: 24px;
+      }
+
+      .checkbox-sm {
+        font-size: 12.5px;
+      }
+
+      .radio-option-card {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        padding: 10px 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        background-color: #ffffff;
+        cursor: pointer;
+      }
+
+      .radio-option-card:has(input:checked) {
+        border-color: #2563eb;
+        background-color: #eff6ff;
+      }
+
+      .radio-option-card.is-disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+
+      .radio-option-title {
+        font-weight: 600;
+        font-size: 13px;
+        color: #0f172a;
+      }
+
+      .radio-option-desc {
+        font-size: 12px;
+        color: #475569;
+        margin-top: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Top Header Bar -->
+      <header class="top-header">
+        <div class="brand-group">
+          <img src="N4.svg" alt="Clockie m2 icon" class="brand-icon" />
+          <div>
+            <h1 class="brand-title">Clockie m2 · Snippet manager</h1>
+            <div class="brand-subtitle">Configure your trigger shortcut, follow-on key sequences, and cloud backups</div>
+          </div>
+        </div>
+
+        <div class="header-controls">
+          <!-- Global Trigger Shortcut Control -->
+          <div class="control-cluster" aria-label="Trigger shortcut">
+            <span id="triggerBadge" class="shortcut-badge">
+              <span class="status-dot"></span>
+              <span id="triggerBadgeText">Ctrl+Shift+,</span>
+            </span>
+            <button id="editTriggerBtn" class="btn btn-sm" type="button">Trigger shortcut</button>
+          </div>
+
+          <!-- Clockie H2 Bridge & Export/Import Controls -->
+          <div class="control-cluster" aria-label="Import and export controls">
+            <label id="useH2Label" class="h2-toggle-wrap" for="useH2BridgeInput">
+              <input id="useH2BridgeInput" type="checkbox" checked />
+              <span>Use H2 Bridge</span>
+            </label>
+            <span id="h2StatusNote" class="h2-status-note">Checking Clockie H2...</span>
+            <button id="recheckH2Btn" class="btn btn-sm" type="button" title="Re-check Clockie H2 bridge and cloud drives">
+              Re-check
+            </button>
+            <button id="exportBtn" class="btn btn-sm" type="button">Export</button>
+            <button id="importBtn" class="btn btn-sm" type="button">Import</button>
+            <input id="localImportFileInput" type="file" accept=".json,application/json" hidden />
+          </div>
+        </div>
+      </header>
+
+      <!-- Shown only when Clockie H2 reports ORIGIN_NOT_AUTHORIZED or ORIGIN_DISABLED -->
+      <div id="h2AuthBanner" class="h2-auth-banner" hidden>
+        <div>
+          To use Clockie H2 Bridge, add Clockie m2's Extension ID in Clockie H2 under
+          <strong>Preferences → General → Authorised Bridge Origins</strong>:
+          <span id="h2SelfExtensionId" class="h2-auth-code">fomfpjcpjeffhlepkaefcojedggajggi</span>
+        </div>
+        <div class="h2-auth-actions">
+          <button id="copyExtIdBtn" class="btn btn-sm btn-primary" type="button">Copy ID</button>
+          <button id="recheckH2BannerBtn" class="btn btn-sm" type="button">Re-check connection</button>
+        </div>
+      </div>
+
+      <!-- Two-Panel Resizable Workspace -->
+      <div class="workspace">
+        <!-- Left Panel: Snippet List -->
+        <aside id="sidebarPanel" class="sidebar" aria-label="Snippets list">
+          <div class="sidebar-header">
+            <div class="sidebar-title-row">
+              <span class="sidebar-title">Snippets</span>
+              <span id="snippetCountLabel" class="sidebar-count">0 snippets</span>
+            </div>
+            <input
+              id="sidebarSearchInput"
+              class="search-input"
+              type="search"
+              placeholder="Search name, keys, or text..."
+              aria-label="Search snippets"
+            />
+          </div>
+
+          <div id="sidebarConflictBanner" class="sidebar-conflict-banner" hidden role="alert"></div>
+
+          <div id="snippetList" class="snippet-list" role="listbox" aria-label="Configured snippets"></div>
+        </aside>
+
+        <!-- Resizable Divider -->
+        <div
+          id="splitterHandle"
+          class="splitter"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize side panel"
+          aria-valuemin="240"
+          aria-valuemax="560"
+          aria-valuenow="320"
+          tabindex="0"
+        >
+          <div class="splitter-grip"></div>
+        </div>
+
+        <!-- Right Main Panel: Add New & Edit Form -->
+        <main class="main-panel">
+          <div class="main-topbar">
+            <button id="addSnippetBtn" class="btn btn-primary" type="button">+ Add new snippet</button>
+            <div id="feedbackBanner" class="feedback-banner" hidden role="status"></div>
+          </div>
+
+          <!-- Inline unsaved-changes confirmation strip (shown only if switching away while dirty) -->
+          <div id="unsavedGuardBar" class="unsaved-guard-bar" hidden role="alert">
+            <span id="unsavedGuardMessage">You have unsaved changes to this snippet.</span>
+            <div class="unsaved-guard-actions">
+              <button id="unsavedSaveContinueBtn" class="btn btn-sm btn-primary" type="button">Save &amp; continue</button>
+              <button id="unsavedDiscardBtn" class="btn btn-sm btn-danger" type="button">Discard changes</button>
+              <button id="unsavedStayBtn" class="btn btn-sm" type="button">Keep editing</button>
+            </div>
+          </div>
+
+          <div class="editor-scroll">
+            <div id="editorEmptyState" class="editor-empty">
+              <p class="editor-empty-title">
+                Select a snippet from the left panel or create a new one.
+              </p>
+              <p class="editor-empty-body">
+                Press your trigger shortcut on any webpage to open the snippet picker, then type the follow-on key sequence or press Enter for your default snippet.
+              </p>
+            </div>
+
+            <form id="editorCard" class="editor-card" hidden novalidate>
+              <div class="editor-header">
+                <div class="editor-title-wrap">
+                  <span id="editorHeaderIcon"></span>
+                  <h2 id="editorHeading" class="editor-heading">Edit snippet</h2>
+                </div>
+                <span id="editorModeHint" class="field-hint">Changes take effect across all tabs after saving.</span>
+              </div>
+
+              <div class="editor-grid-2">
+                <div class="field">
+                  <label class="field-label" for="snippetNameInput">
+                    Snippet name <span class="required-mark">*</span>
+                  </label>
+                  <input
+                    id="snippetNameInput"
+                    class="text-input"
+                    type="text"
+                    placeholder="e.g. Timestamp or Agree with recommendations"
+                    required
+                  />
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="snippetKeysInput">
+                    Follow-on key sequence <span class="required-mark">*</span>
+                  </label>
+                  <input
+                    id="snippetKeysInput"
+                    class="text-input is-mono"
+                    type="text"
+                    placeholder="e.g. t, g, aa, ab, 1"
+                    autocomplete="off"
+                    spellcheck="false"
+                    required
+                  />
+                  <span class="field-hint">Case-sensitive. Unlimited length; letters, numbers, and symbols allowed.</span>
+                </div>
+              </div>
+
+              <!-- Live prefix/duplicate conflict warning -->
+              <div id="draftConflictAlert" class="alert-box alert-red" hidden role="alert"></div>
+
+              <!-- Live UK International keyboard dead-key warning -->
+              <div id="deadKeyAlert" class="alert-box alert-blue" hidden></div>
+
+              <!-- Validation error box -->
+              <div id="formErrorAlert" class="alert-box alert-red" hidden role="alert"></div>
+
+              <div>
+                <label class="checkbox-row" for="snippetDefaultInput">
+                  <input id="snippetDefaultInput" type="checkbox" />
+                  <span>Set as default snippet (triggered when pressing Enter in the popup modal with no keys typed)</span>
+                </label>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="snippetTextInput">
+                  Snippet text <span class="required-mark">*</span>
+                </label>
+                <div class="placeholder-bar">
+                  <span class="placeholder-label">Insert placeholder:</span>
+                  <button class="placeholder-btn" type="button" data-token="{{timestamp}}">{{timestamp}}</button>
+                  <button class="placeholder-btn" type="button" data-token="{{date}}">{{date}}</button>
+                  <button class="placeholder-btn" type="button" data-token="{{time}}">{{time}}</button>
+                  <button class="placeholder-btn" type="button" data-token="{{day}}">{{day}}</button>
+                  <button class="placeholder-btn" type="button" data-token="{{clipboard}}">{{clipboard}}</button>
+                </div>
+                <textarea
+                  id="snippetTextInput"
+                  class="textarea-input"
+                  placeholder="Enter the text to type out (multi-line supported)..."
+                  required
+                ></textarea>
+                <span class="field-hint">Live preview:</span>
+                <div id="snippetTextPreview" class="live-preview-box"></div>
+              </div>
+
+              <!-- Icon Picker Section -->
+              <section class="icon-section" aria-label="Snippet icon picker">
+                <div class="icon-section-top">
+                  <div class="icon-preview-chip">
+                    <span id="iconPreviewSlot"></span>
+                    <span id="iconPreviewLabel">Lucide: clock</span>
+                  </div>
+
+                  <div class="icon-tabs" role="tablist" aria-label="Icon type">
+                    <button class="icon-tab" type="button" role="tab" aria-selected="false" aria-controls="iconPaneEmoji" data-icon-tab="emoji">Emoji</button>
+                    <button class="icon-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="iconPaneLucide" data-icon-tab="lucide">Lucide icon</button>
+                    <button class="icon-tab" type="button" role="tab" aria-selected="false" aria-controls="iconPaneUrl" data-icon-tab="url">External URL</button>
+                    <button class="icon-tab" type="button" role="tab" aria-selected="false" aria-controls="iconPaneSvg" data-icon-tab="svg">Raw SVG</button>
+                  </div>
+                </div>
+
+                <!-- Tab 1: Emoji Picker -->
+                <div id="iconPaneEmoji" class="icon-pane" role="tabpanel" hidden>
+                  <div class="icon-search-row">
+                    <input
+                      id="emojiSearchInput"
+                      class="search-input"
+                      type="search"
+                      placeholder="Search emojis by name or tag (e.g. clock, check, calendar, thumbs)..."
+                    />
+                    <select id="emojiGroupSelect" class="select-input select-auto-wide" aria-label="Emoji category">
+                      <option value="all">All categories</option>
+                      <option value="0">Smileys &amp; emotion</option>
+                      <option value="1">People &amp; body</option>
+                      <option value="3">Animals &amp; nature</option>
+                      <option value="4">Food &amp; drink</option>
+                      <option value="5">Travel &amp; places</option>
+                      <option value="6">Activities</option>
+                      <option value="7">Objects</option>
+                      <option value="8">Symbols</option>
+                      <option value="9">Flags</option>
+                    </select>
+                  </div>
+                  <div id="emojiGrid" class="icon-grid" aria-label="Emoji picker grid"></div>
+                  <div class="icon-grid-footer">
+                    <span id="emojiCountText">Loading emojis...</span>
+                    <button id="emojiLoadMoreBtn" class="btn btn-sm" type="button" hidden>Show more</button>
+                  </div>
+                </div>
+
+                <!-- Tab 2: Lucide Icon Picker with Colour Picker -->
+                <div id="iconPaneLucide" class="icon-pane" role="tabpanel">
+                  <div class="icon-search-row">
+                    <input
+                      id="lucideSearchInput"
+                      class="search-input"
+                      type="search"
+                      placeholder="Search Lucide icons by name or tag (e.g. clock, mail, check, code)..."
+                    />
+                  </div>
+                  <div class="color-picker-row">
+                    <span class="field-label">Icon colour:</span>
+                    <input id="lucideColorPicker" type="color" value="#2563EB" aria-label="Choose Lucide icon colour" />
+                    <input id="lucideColorHex" class="hex-small" type="text" value="#2563EB" maxlength="7" aria-label="Lucide icon hex colour" />
+                    <button class="color-swatch-btn swatch-blue" type="button" data-lucide-color="#2563EB" title="Blue" aria-label="Blue"></button>
+                    <button class="color-swatch-btn swatch-deep-blue" type="button" data-lucide-color="#1D4ED8" title="Deep blue" aria-label="Deep blue"></button>
+                    <button class="color-swatch-btn swatch-green" type="button" data-lucide-color="#16A34A" title="Green" aria-label="Green"></button>
+                    <button class="color-swatch-btn swatch-emerald" type="button" data-lucide-color="#059669" title="Emerald" aria-label="Emerald"></button>
+                    <button class="color-swatch-btn swatch-red" type="button" data-lucide-color="#DC2626" title="Red" aria-label="Red"></button>
+                    <button class="color-swatch-btn swatch-slate" type="button" data-lucide-color="#0F172A" title="Slate" aria-label="Slate"></button>
+                  </div>
+                  <div id="lucideGrid" class="icon-grid" aria-label="Lucide icon grid"></div>
+                  <div class="icon-grid-footer">
+                    <span id="lucideCountText">Loading Lucide icons...</span>
+                    <button id="lucideLoadMoreBtn" class="btn btn-sm" type="button" hidden>Show more</button>
+                  </div>
+                </div>
+
+                <!-- Tab 3: External URL (including SVG) with local data-URL caching -->
+                <div id="iconPaneUrl" class="icon-pane" role="tabpanel" hidden>
+                  <div class="url-row">
+                    <input
+                      id="iconUrlInput"
+                      class="text-input"
+                      type="url"
+                      placeholder="https://example.com/icon.svg or .png"
+                    />
+                    <button id="cacheIconUrlBtn" class="btn btn-sm btn-primary" type="button">Fetch &amp; cache</button>
+                    <button id="clearIconCacheBtn" class="btn btn-sm" type="button" hidden>Clear cache</button>
+                  </div>
+                  <span id="iconUrlStatus" class="field-hint">
+                    Tip: Click "Fetch &amp; cache" to embed the icon offline so it displays reliably on strict-CSP sites like Google Docs.
+                  </span>
+                </div>
+
+                <!-- Tab 4: Raw SVG Text -->
+                <div id="iconPaneSvg" class="icon-pane" role="tabpanel" hidden>
+                  <textarea
+                    id="iconRawSvgInput"
+                    class="textarea-input is-mono textarea-compact"
+                    placeholder='<svg viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2">...</svg>'
+                  ></textarea>
+                  <span id="iconSvgStatus" class="field-hint">
+                    Paste valid SVG markup. Scripts and event attributes are automatically stripped for safety.
+                  </span>
+                </div>
+              </section>
+
+              <div class="editor-footer">
+                <div class="delete-zone">
+                  <button id="deleteSnippetBtn" class="btn btn-danger" type="button">Delete snippet</button>
+                  <span id="deleteConfirmGroup" class="delete-confirm-group" hidden>
+                    <span class="delete-confirm-text">Delete this snippet?</span>
+                    <button id="confirmDeleteBtn" class="btn btn-sm btn-danger-solid" type="button">Yes, delete</button>
+                    <button id="cancelDeleteBtn" class="btn btn-sm" type="button">Keep</button>
+                  </span>
+                </div>
+
+                <div class="save-zone">
+                  <span id="unsavedBadge" class="unsaved-badge" hidden>Unsaved changes</span>
+                  <button id="cancelEditBtn" class="btn" type="button">Cancel</button>
+                  <button id="saveSnippetBtn" class="btn btn-primary" type="submit">Save</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <!-- Modal 1: Global Trigger Shortcut Configuration -->
+    <div id="triggerModalBackdrop" class="modal-backdrop" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="triggerModalTitle">
+        <div class="modal-header">
+          <h2 id="triggerModalTitle" class="modal-title">Trigger shortcut</h2>
+          <label class="checkbox-row checkbox-bold" for="triggerEnabledInput">
+            <input id="triggerEnabledInput" type="checkbox" checked />
+            <span id="triggerEnabledLabel">Enabled</span>
+          </label>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Modifiers (select at least one)</span>
+          <div class="modifiers-row">
+            <label class="modifier-option" for="trigCtrlInput">
+              <input id="trigCtrlInput" type="checkbox" checked />
+              <span>Ctrl</span>
+            </label>
+            <label class="modifier-option" for="trigShiftInput">
+              <input id="trigShiftInput" type="checkbox" checked />
+              <span>Shift</span>
+            </label>
+            <label class="modifier-option" for="trigAltInput">
+              <input id="trigAltInput" type="checkbox" />
+              <span>Alt</span>
+            </label>
+            <label class="modifier-option" for="trigMetaInput">
+              <input id="trigMetaInput" type="checkbox" />
+              <span>Meta</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="trigKeySelect">Key</label>
+          <select id="trigKeySelect" class="select-input"></select>
+        </div>
+
+        <div class="alert-box alert-blue">
+          Active shortcut preview: <strong id="trigPreviewText" class="mono-preview">Ctrl+Shift+,</strong>
+        </div>
+
+        <div id="trigModalError" class="alert-box alert-red" hidden role="alert"></div>
+
+        <div class="modal-footer">
+          <button id="trigCancelBtn" class="btn" type="button">Cancel</button>
+          <button id="trigSaveBtn" class="btn btn-primary" type="button">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 2: Clockie H2 Bridge File Browser (Export / Import) -->
+    <div id="h2BrowserBackdrop" class="modal-backdrop" hidden>
+      <div class="modal-card modal-wide" role="dialog" aria-modal="true" aria-labelledby="h2BrowserTitle">
+        <div class="modal-header">
+          <h2 id="h2BrowserTitle" class="modal-title">Export via Clockie H2 Bridge</h2>
+          <button id="h2BrowserCloseBtn" class="btn btn-sm" type="button">Close</button>
+        </div>
+
+        <div class="h2-browser-toolbar">
+          <label class="field-label" for="h2DriveSelect">Cloud drive:</label>
+          <select id="h2DriveSelect" class="select-input select-auto-med"></select>
+          <button id="h2UpFolderBtn" class="btn btn-sm" type="button">Up a folder</button>
+          <button id="h2RefreshFolderBtn" class="btn btn-sm" type="button">Refresh</button>
+          <button id="h2NewFolderToggleBtn" class="btn btn-sm" type="button">+ New folder</button>
+          <label id="h2JsonOnlyWrap" class="checkbox-row h2-json-toggle" hidden>
+            <input id="h2JsonOnlyInput" type="checkbox" checked />
+            <span>Only .json files</span>
+          </label>
+        </div>
+
+        <!-- Inline New Folder Creation Bar (Export mode) -->
+        <div id="h2NewFolderBar" class="h2-new-folder-bar" hidden>
+          <input
+            id="h2NewFolderNameInput"
+            class="text-input input-compact"
+            type="text"
+            placeholder="New folder name..."
+          />
+          <button id="h2CreateFolderConfirmBtn" class="btn btn-sm btn-primary" type="button">Create</button>
+          <button id="h2CreateFolderCancelBtn" class="btn btn-sm" type="button">Cancel</button>
+        </div>
+
+        <div id="h2Breadcrumbs" class="h2-path-bar" aria-label="Current folder path"></div>
+
+        <div id="h2FileList" class="h2-file-list" role="listbox" aria-label="Cloud files and folders"></div>
+
+        <!-- Export filename input -->
+        <div id="h2ExportFilenameRow" class="field">
+          <label class="field-label" for="h2ExportFileNameInput">File name</label>
+          <input
+            id="h2ExportFileNameInput"
+            class="text-input is-mono"
+            type="text"
+            value="clockie-m2-snippets.json"
+            placeholder="clockie-m2-snippets.json"
+          />
+        </div>
+
+        <!-- Overwrite / Clash Confirmation Box -->
+        <div id="h2OverwriteConfirmBox" class="alert-box alert-red" hidden>
+          <div id="h2OverwriteMessage" class="overwrite-msg"></div>
+          <div class="overwrite-actions">
+            <button id="h2OverwriteConfirmBtn" class="btn btn-sm btn-danger-solid" type="button">Overwrite file</button>
+            <button id="h2OverwriteCancelBtn" class="btn btn-sm" type="button">Cancel</button>
+          </div>
+        </div>
+
+        <div id="h2BrowserError" class="alert-box alert-red" hidden role="alert"></div>
+
+        <div class="modal-footer">
+          <button id="h2BrowserFallbackLocalBtn" class="btn btn-push-left" type="button">
+            Use local file instead
+          </button>
+          <button id="h2BrowserCancelBtn" class="btn" type="button">Cancel</button>
+          <button id="h2BrowserActionBtn" class="btn btn-primary" type="button">Export to cloud</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 3: Import Confirmation (Merge vs Replace) -->
+    <div id="importConfirmBackdrop" class="modal-backdrop" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="importConfirmTitle">
+        <div class="modal-header">
+          <h2 id="importConfirmTitle" class="modal-title">Import snippets</h2>
+        </div>
+
+        <div id="importSummaryBox" class="alert-box alert-blue"></div>
+
+        <div class="field import-modes-field">
+          <label class="radio-option-card">
+            <input id="importModeMerge" type="radio" name="importMode" value="merge" checked />
+            <div>
+              <div class="radio-option-title">Merge with existing snippets (recommended)</div>
+              <div class="radio-option-desc">Adds imported snippets while preserving your existing ones.</div>
+            </div>
+          </label>
+
+          <div id="mergeStrategyRow" class="merge-strategy-row">
+            <label class="checkbox-row checkbox-sm" for="mergeOverwriteMatchingInput">
+              <input id="mergeOverwriteMatchingInput" type="checkbox" checked />
+              <span>Update existing snippets that have the same name or key sequence</span>
+            </label>
+          </div>
+
+          <label id="importModeReplaceCard" class="radio-option-card">
+            <input id="importModeReplace" type="radio" name="importMode" value="replace" />
+            <div>
+              <div class="radio-option-title">Replace all snippets</div>
+              <div class="radio-option-desc">Removes current snippets and replaces them with the backup file.</div>
+            </div>
+          </label>
+        </div>
+
+        <div id="importTriggerOptionRow">
+          <label class="checkbox-row" for="importTriggerCheckInput">
+            <input id="importTriggerCheckInput" type="checkbox" checked />
+            <span id="importTriggerCheckLabel">Also import trigger shortcut setting</span>
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <button id="importConfirmCancelBtn" class="btn" type="button">Cancel</button>
+          <button id="importConfirmApplyBtn" class="btn btn-green" type="button">Import snippets</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="ui/manager_app.js"></script>
+  </body>
+</html>

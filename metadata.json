@@ -1,0 +1,6 @@
+{
+  "name": "Clockie m2",
+  "description": "Show the second digit of the minute on the toolbar icon with a 3-month calendar, colour picker, and configurable multi-snippet keyboard typer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,15 @@
+{
+	"manifest_version": 3,
+	"name": "Clockie McClockface M2",
+	"description": "Show the second digit of the minute and remove the annoying sticky parts of webpages.",
+	"version": "2.0",
+	"action": {},
+	"permissions": [
+		"activeTab", 
+        "alarms",
+        "scripting"
+	],
+	"background": {
+        "service_worker": "combined.js"
+	}
+}

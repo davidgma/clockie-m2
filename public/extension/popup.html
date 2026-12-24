@@ -1,0 +1,573 @@
+<!--
+  Clockie m2 — Left-Click Extension Popup
+
+  Purpose:
+  - Hosts the 3-month Monday-first calendar, date-range difference display, live clock,
+    snippet trigger badge, and collapsible real-time SVG digit colour picker.
+-->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Clockie m2</title>
+    <style>
+      /* Light theme, mostly black numbers, selectable text, no block capitals */
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 580px;
+        max-width: 100%;
+        overflow-x: hidden;
+        background-color: #ffffff;
+        color: #000000;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-size: 13px;
+        line-height: 1.4;
+        user-select: text;
+      }
+
+      .popup-root {
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      /* Navigation bar */
+      .nav-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding-bottom: 7px;
+        border-bottom: 1px solid #e2e8f0;
+      }
+
+      .nav-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: #000000;
+      }
+
+      .nav-controls {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .nav-btn {
+        padding: 3px 8px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background-color: #f8fafc;
+        color: #000000;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      .nav-btn:hover {
+        background-color: #e2e8f0;
+      }
+
+      .nav-btn.today-btn {
+        border-color: #16a34a;
+        background-color: #f0fdf4;
+        color: #000000;
+        margin: 0 4px;
+      }
+
+      .nav-btn.today-btn:hover {
+        background-color: #dcfce7;
+      }
+
+      /* 3-Month Grid Container: minmax(0, 1fr) prevents intrinsic text widths from overflowing */
+      .months-row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .month-card {
+        min-width: 0;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 6px 5px;
+        background-color: #ffffff;
+      }
+
+      .month-card.center-month {
+        border-color: #93c5fd;
+        background-color: #fcfdff;
+      }
+
+      .month-heading {
+        text-align: center;
+        font-size: 12px;
+        font-weight: 600;
+        color: #000000;
+        margin-bottom: 4px;
+      }
+
+      .weekdays-grid,
+      .days-grid {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 1px;
+      }
+
+      .weekday-cell {
+        min-width: 0;
+        text-align: center;
+        font-size: 11px;
+        font-weight: 600;
+        color: #475569;
+        padding: 1px 0 3px 0;
+      }
+
+      .day-cell {
+        min-width: 0;
+        height: 24px;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        background-color: transparent;
+        color: #000000;
+        font-size: 11px;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        padding: 0;
+      }
+
+      .day-cell:hover {
+        background-color: #f1f5f9;
+      }
+
+      /* Overflow days from adjacent months appear faint grey */
+      .day-cell.overflow-day {
+        color: #94a3b8;
+        font-weight: 400;
+      }
+
+      /* Selected range and endpoints in blue while keeping numbers dark/black */
+      .day-cell.in-range {
+        background-color: #dbeafe;
+        color: #000000;
+      }
+
+      .day-cell.selected-edge {
+        background-color: #bfdbfe;
+        border-color: #2563eb;
+        color: #000000;
+        font-weight: 700;
+      }
+
+      /* Today's date highlighted in crisp green */
+      .day-cell.is-today {
+        background-color: #dcfce7;
+        box-shadow: inset 0 0 0 1.5px #16a34a;
+        color: #000000;
+        font-weight: 700;
+      }
+
+      /* Preserve blue background when Today is also part of a blue selection, keeping the green ring */
+      .day-cell.is-today.in-range {
+        background-color: #dbeafe;
+      }
+
+      .day-cell.is-today.selected-edge {
+        background-color: #bfdbfe;
+      }
+
+      /* Selection readout & live clock footer */
+      .info-panel {
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 10px 12px;
+        background-color: #f8fafc;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .selection-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        color: #000000;
+      }
+
+      .selection-primary {
+        font-weight: 600;
+        color: #000000;
+      }
+
+      .selection-diff {
+        font-weight: 600;
+        color: #1d4ed8;
+      }
+
+      .selection-hint {
+        font-size: 12px;
+        color: #475569;
+      }
+
+      .footer-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding-top: 6px;
+        border-top: 1px solid #e2e8f0;
+      }
+
+      .footer-left {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .live-clock {
+        font-size: 12px;
+        font-weight: 500;
+        color: #000000;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .shortcut-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .shortcut-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 7px;
+        border: 1px solid #cbd5e1;
+        border-radius: 5px;
+        background-color: #ffffff;
+        color: #000000;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .shortcut-badge:hover {
+        border-color: #2563eb;
+        background-color: #eff6ff;
+      }
+
+      .shortcut-badge.is-disabled {
+        background-color: #f1f5f9;
+        color: #64748b;
+        border-color: #cbd5e1;
+      }
+
+      .shortcut-status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background-color: #16a34a;
+        display: inline-block;
+        flex-shrink: 0;
+      }
+
+      .shortcut-badge.is-disabled .shortcut-status-dot {
+        background-color: #94a3b8;
+      }
+
+      .shortcut-config-btn {
+        padding: 4px 8px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background-color: #ffffff;
+        color: #000000;
+        font-size: 11.5px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .shortcut-config-btn:hover {
+        border-color: #2563eb;
+        background-color: #eff6ff;
+      }
+
+      .color-toggle-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 9px;
+        border: 1px solid #2563eb;
+        border-radius: 6px;
+        background-color: #ffffff;
+        color: #000000;
+        font-size: 11.5px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .color-toggle-btn:hover {
+        background-color: #eff6ff;
+      }
+
+      .color-toggle-btn[aria-expanded="true"] {
+        background-color: #2563eb;
+        color: #ffffff;
+      }
+
+      .color-dot {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        border: 1px solid rgba(0, 0, 0, 0.2);
+        background-color: #FF0000;
+        display: inline-block;
+      }
+
+      /* Collapsible Digit Colour Picker Panel */
+      .color-drawer {
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 8px 10px;
+        background-color: #ffffff;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .color-drawer[hidden] {
+        display: none;
+      }
+
+      .picker-controls {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      input[type="color"] {
+        width: 38px;
+        height: 30px;
+        padding: 1px;
+        border: 1px solid #cbd5e1;
+        border-radius: 5px;
+        background: #ffffff;
+        cursor: pointer;
+      }
+
+      input[type="text"] {
+        width: 88px;
+        padding: 5px 8px;
+        border: 1px solid #cbd5e1;
+        border-radius: 5px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        color: #000000;
+      }
+
+      .reset-btn {
+        padding: 5px 10px;
+        border: 1px solid #dc2626;
+        border-radius: 5px;
+        background-color: #dc2626;
+        color: #ffffff;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      .reset-btn:hover {
+        background-color: #b91c1c;
+      }
+
+      .swatches {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .swatch {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 8px;
+        border: 1px solid #cbd5e1;
+        border-radius: 5px;
+        background-color: #f8fafc;
+        color: #000000;
+        font-size: 11px;
+        cursor: pointer;
+      }
+
+      .swatch:hover {
+        border-color: #2563eb;
+      }
+
+      .swatch-square {
+        width: 10px;
+        height: 10px;
+        border-radius: 2px;
+        display: inline-block;
+      }
+
+      .swatch-red { background-color: #FF0000; }
+      .swatch-blue { background-color: #2563EB; }
+      .swatch-green { background-color: #16A34A; }
+      .swatch-sky { background-color: #0284C7; }
+      .swatch-emerald { background-color: #059669; }
+
+      .digits-strip {
+        display: grid;
+        grid-template-columns: repeat(10, minmax(0, 1fr));
+        gap: 5px;
+      }
+
+      .digit-tile {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 4px 2px;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        background-color: #f8fafc;
+      }
+
+      .digit-tile.active-digit {
+        border-color: #2563eb;
+        background-color: #eff6ff;
+      }
+
+      .digit-tile svg {
+        width: 22px;
+        height: 22px;
+      }
+
+      .digit-label {
+        margin-top: 2px;
+        font-size: 10px;
+        color: #334155;
+      }
+
+      pre.svg-snippet {
+        margin: 0;
+        padding: 6px 8px;
+        border-radius: 5px;
+        background-color: #f1f5f9;
+        color: #0f172a;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        max-height: 54px;
+        overflow-x: auto;
+        overflow-y: auto;
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="popup-root">
+      <!-- Calendar navigation bar -->
+      <header class="nav-bar">
+        <div id="rangeHeading" class="nav-title">Clockie m2</div>
+        <nav class="nav-controls" aria-label="Calendar navigation">
+          <button id="prevYearBtn" class="nav-btn" type="button" title="Previous year" aria-label="Previous year">&laquo;</button>
+          <button id="prevMonthBtn" class="nav-btn" type="button" title="Previous month" aria-label="Previous month">&lsaquo;</button>
+          <button id="todayBtn" class="nav-btn today-btn" type="button">Today</button>
+          <button id="nextMonthBtn" class="nav-btn" type="button" title="Next month" aria-label="Next month">&rsaquo;</button>
+          <button id="nextYearBtn" class="nav-btn" type="button" title="Next year" aria-label="Next year">&raquo;</button>
+        </nav>
+      </header>
+
+      <!-- Three side-by-side months (previous, center, next) starting on Monday -->
+      <section id="monthsRow" class="months-row" aria-label="Three-month calendar"></section>
+
+      <!-- Selected date / range readout and live date + time with seconds -->
+      <section class="info-panel" aria-live="polite">
+        <div id="selectionSummary" class="selection-row">
+          <span class="selection-hint">Click a date to select it, or hold Shift and click a second date for a range.</span>
+        </div>
+
+        <div class="footer-bar">
+          <div class="footer-left">
+            <div id="liveClock" class="live-clock"></div>
+            <div class="shortcut-group" aria-label="Snippet keyboard trigger">
+              <button id="shortcutBadge" class="shortcut-badge" type="button" title="Active snippet trigger shortcut">
+                <span class="shortcut-status-dot"></span>
+                <span id="shortcutBadgeText">Ctrl+Shift+,</span>
+              </button>
+              <button
+                id="openManagerBtn"
+                class="shortcut-config-btn"
+                type="button"
+                title="Open full-screen Snippet Manager"
+              >
+                Snippets
+              </button>
+            </div>
+          </div>
+
+          <button
+            id="colorToggleBtn"
+            class="color-toggle-btn"
+            type="button"
+            aria-expanded="false"
+            aria-controls="colorDrawer"
+          >
+            <span id="toggleColorDot" class="color-dot"></span>
+            <span>Digit colour</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Collapsible real-time SVG colour picker -->
+      <section id="colorDrawer" class="color-drawer" hidden aria-label="Digit colour picker">
+        <div class="picker-controls">
+          <input id="colorPicker" type="color" value="#FF0000" aria-label="Choose digit colour" />
+          <input id="hexInput" type="text" value="#FF0000" maxlength="7" aria-label="Hex colour value" />
+          <button id="resetColorBtn" class="reset-btn" type="button">Reset to red</button>
+          <div class="swatches" aria-label="Preset colours">
+            <button class="swatch" type="button" data-color="#FF0000">
+              <span class="swatch-square swatch-red"></span>Red
+            </button>
+            <button class="swatch" type="button" data-color="#2563EB">
+              <span class="swatch-square swatch-blue"></span>Blue
+            </button>
+            <button class="swatch" type="button" data-color="#16A34A">
+              <span class="swatch-square swatch-green"></span>Green
+            </button>
+            <button class="swatch" type="button" data-color="#0284C7">
+              <span class="swatch-square swatch-sky"></span>Sky
+            </button>
+            <button class="swatch" type="button" data-color="#059669">
+              <span class="swatch-square swatch-emerald"></span>Emerald
+            </button>
+          </div>
+        </div>
+
+        <div id="digitsStrip" class="digits-strip"></div>
+        <pre id="svgSnippet" class="svg-snippet"></pre>
+      </section>
+    </main>
+
+    <script type="module" src="ui/popup_app.js"></script>
+  </body>
+</html>

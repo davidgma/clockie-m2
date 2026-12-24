@@ -1,0 +1,270 @@
+{
+  "version": "2.049",
+  "mv3Version": "2.0.4.9",
+  "files": [
+    {
+      "path": "LICENSE",
+      "binary": false
+    },
+    {
+      "path": "N0.svg",
+      "binary": false
+    },
+    {
+      "path": "N1.svg",
+      "binary": false
+    },
+    {
+      "path": "N2.svg",
+      "binary": false
+    },
+    {
+      "path": "N3.svg",
+      "binary": false
+    },
+    {
+      "path": "N4.svg",
+      "binary": false
+    },
+    {
+      "path": "N5.svg",
+      "binary": false
+    },
+    {
+      "path": "N6.svg",
+      "binary": false
+    },
+    {
+      "path": "N7.svg",
+      "binary": false
+    },
+    {
+      "path": "N8.svg",
+      "binary": false
+    },
+    {
+      "path": "N9.svg",
+      "binary": false
+    },
+    {
+      "path": "THIRD-PARTY-NOTICES.txt",
+      "binary": false
+    },
+    {
+      "path": "assets/aistudio/N0_80056e72.svg",
+      "binary": false
+    },
+    {
+      "path": "assets/aistudio/N1_f3a76b73.svg",
+      "binary": false
+    },
+    {
+      "path": "assets/aistudio/N2_a327bbfe.svg",
+      "binary": false
+    },
+    {
+      "path": "assets/aistudio/N3_37289e98.svg",
+      "binary": false
+    },
+    {
+      "path": "assets/aistudio/N4_3cb9a67a.svg",
+      "binary": false
+    },
+    {
+      "path": "assets/aistudio/N5_1c7acf47.svg",
+      "binary": false
+    },
+    {
+      "path": "assets/aistudio/N6_1dfddf17.svg",
+      "binary": false
+    },
+    {
+      "path": "assets/aistudio/N7_03f77adf.svg",
+      "binary": false
+    },
+    {
+      "path": "assets/aistudio/N8_31650b87.svg",
+      "binary": false
+    },
+    {
+      "path": "assets/aistudio/N9_bd64090c.svg",
+      "binary": false
+    },
+    {
+      "path": "assets/aistudio/Paste_December_15__2026_-_2_59PM_802f53e7",
+      "binary": false
+    },
+    {
+      "path": "assets/aistudio/combined_8c9f9419.js",
+      "binary": false
+    },
+    {
+      "path": "assets/aistudio/content_script_d2b15859.js",
+      "binary": false
+    },
+    {
+      "path": "assets/aistudio/lucide-icons_66835c3f.json",
+      "binary": false
+    },
+    {
+      "path": "assets/aistudio/manifest_53a92f7f.json",
+      "binary": false
+    },
+    {
+      "path": "combined.js",
+      "binary": false
+    },
+    {
+      "path": "emoji-data.json",
+      "binary": false
+    },
+    {
+      "path": "extension-manifest.json",
+      "binary": false
+    },
+    {
+      "path": "icons/icon128.png",
+      "binary": true
+    },
+    {
+      "path": "icons/icon16.png",
+      "binary": true
+    },
+    {
+      "path": "icons/icon32.png",
+      "binary": true
+    },
+    {
+      "path": "icons/icon48.png",
+      "binary": true
+    },
+    {
+      "path": "lucide-data.json",
+      "binary": false
+    },
+    {
+      "path": "manager.html",
+      "binary": false
+    },
+    {
+      "path": "manifest.json",
+      "binary": false
+    },
+    {
+      "path": "offscreen.html",
+      "binary": false
+    },
+    {
+      "path": "offscreen.js",
+      "binary": false
+    },
+    {
+      "path": "popup.html",
+      "binary": false
+    },
+    {
+      "path": "services/h2_bridge_client.js",
+      "binary": false
+    },
+    {
+      "path": "services/message_bus.js",
+      "binary": false
+    },
+    {
+      "path": "services/offscreen_renderer.js",
+      "binary": false
+    },
+    {
+      "path": "services/storage_service.js",
+      "binary": false
+    },
+    {
+      "path": "services/toolbar_icon_controller.js",
+      "binary": false
+    },
+    {
+      "path": "shared/backup_codec.js",
+      "binary": false
+    },
+    {
+      "path": "shared/constants.js",
+      "binary": false
+    },
+    {
+      "path": "shared/errors.js",
+      "binary": false
+    },
+    {
+      "path": "shared/h2_formatters.js",
+      "binary": false
+    },
+    {
+      "path": "shared/icon_renderer.js",
+      "binary": false
+    },
+    {
+      "path": "shared/placeholders.js",
+      "binary": false
+    },
+    {
+      "path": "shared/snippet_model.js",
+      "binary": false
+    },
+    {
+      "path": "shared/svg_sanitizer.js",
+      "binary": false
+    },
+    {
+      "path": "shared/trigger.js",
+      "binary": false
+    },
+    {
+      "path": "timestamp_shortcut.js",
+      "binary": false
+    },
+    {
+      "path": "ui/calendar_view.js",
+      "binary": false
+    },
+    {
+      "path": "ui/cloud_backup_modal.js",
+      "binary": false
+    },
+    {
+      "path": "ui/cloud_folder_browser.js",
+      "binary": false
+    },
+    {
+      "path": "ui/color_picker_view.js",
+      "binary": false
+    },
+    {
+      "path": "ui/icon_picker_controller.js",
+      "binary": false
+    },
+    {
+      "path": "ui/import_confirm_modal.js",
+      "binary": false
+    },
+    {
+      "path": "ui/manager_app.js",
+      "binary": false
+    },
+    {
+      "path": "ui/popup_app.js",
+      "binary": false
+    },
+    {
+      "path": "ui/snippet_editor_view.js",
+      "binary": false
+    },
+    {
+      "path": "ui/snippet_list_view.js",
+      "binary": false
+    },
+    {
+      "path": "ui/trigger_settings_bar.js",
+      "binary": false
+    }
+  ]
+}

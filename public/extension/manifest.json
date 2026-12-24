@@ -1,0 +1,49 @@
+{
+	"manifest_version": 3,
+	"name": "Clockie m2",
+	"description": "Show the second digit of the minute on the toolbar icon with a 3-month calendar, colour picker, and configurable multi-snippet keyboard typer.",
+	"version": "2.0.4.9",
+	"version_name": "2.049",
+	"key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsYw/QUe4tM+2guBwWu+KIQPpPf9i39SW96gQ2wAtdcva398N/tR1+M2+mmtJHe2Hh/qj+f6g9gTNohCvze98tu9phqBWgvPE2fBM7btK+JyIP6/snPvMFJd2ySCA8I2KsQV4RWiRFSd7vkXmTIl4ri+7E4EnTIDyZIB+W4bjfm59CAWXNIPa66LhoXxhUWL2tNfCO/TDnpfY4VLGrRh5aDMbkqll7CtaDGihhgr3TmOFXCRLN0mAnerKduF7KTaKbu8H39nQ5/0SZToA+nxP9Iorw2GXxxG8SObOZWyM4qEsm/tmK/ZTOHjZgQbYlp2Nc5mxQvM83OaMiB0TGhHlMwIDAQAB",
+	"icons": {
+		"16": "icons/icon16.png",
+		"32": "icons/icon32.png",
+		"48": "icons/icon48.png",
+		"128": "icons/icon128.png"
+	},
+	"action": {
+		"default_icon": {
+			"16": "icons/icon16.png",
+			"32": "icons/icon32.png",
+			"48": "icons/icon48.png"
+		},
+		"default_title": "Clockie m2",
+		"default_popup": "popup.html"
+	},
+	"options_ui": {
+		"page": "manager.html",
+		"open_in_tab": true
+	},
+	"permissions": [
+		"alarms",
+		"offscreen",
+		"storage"
+	],
+	"background": {
+		"service_worker": "combined.js",
+		"type": "module"
+	},
+	"content_scripts": [
+		{
+			"matches": [
+				"<all_urls>"
+			],
+			"js": [
+				"timestamp_shortcut.js"
+			],
+			"all_frames": true,
+			"match_about_blank": true,
+			"run_at": "document_start"
+		}
+	]
+}
