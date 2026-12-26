@@ -7,12 +7,18 @@
  */
 
 export function extractH2Entries(res, baseFolderPath) {
+  const combinedFoldersAndFiles =
+    res && (Array.isArray(res.folders) || Array.isArray(res.files))
+      ? [...(Array.isArray(res.folders) ? res.folders : []), ...(Array.isArray(res.files) ? res.files : [])]
+      : null;
+
   const rawList =
     (Array.isArray(res && res.items) && res.items) ||
     (Array.isArray(res && res.entries) && res.entries) ||
     (Array.isArray(res && res.children) && res.children) ||
     (Array.isArray(res && res.nodes) && res.nodes) ||
     (res && res.tree && Array.isArray(res.tree.children) && res.tree.children) ||
+    combinedFoldersAndFiles ||
     [];
 
   return rawList

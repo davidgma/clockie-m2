@@ -2,7 +2,7 @@
  * Clockie m2 — Clockie H2 Cloud Folder Browser Modal Controller (Snippet Manager UI)
  *
  * Purpose:
- * - Drives the Clockie H2 Bridge v1.6 cloud drive & folder browser modal: race-guarded folder loading,
+ * - Drives the Clockie H2 Bridge v1.7 cloud drive & folder browser modal: race-guarded folder loading,
  *   breadcrumb navigation, folder creation, file reading, overwrite/conflict confirmation, and dispose().
  */
 

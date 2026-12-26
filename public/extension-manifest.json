@@ -1,6 +1,6 @@
 {
-  "version": "2.049",
-  "mv3Version": "2.0.4.9",
+  "version": "2.050",
+  "mv3Version": "2.0.5.0",
   "files": [
     {
       "path": "LICENSE",
@@ -92,6 +92,10 @@
     },
     {
       "path": "assets/aistudio/Paste_December_15__2026_-_2_59PM_802f53e7",
+      "binary": false
+    },
+    {
+      "path": "assets/aistudio/Paste_December_26__2026_-_3_10PM_c76e1aba",
       "binary": false
     },
     {

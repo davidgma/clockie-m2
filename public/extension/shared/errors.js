@@ -48,7 +48,15 @@ export class BridgeError extends Error {
     this.code = reasonCode;
     this.reasonCode = reasonCode;
     if (metadata && typeof metadata === 'object') {
-      for (const key of ['fileId', 'currentRevision', 'exists', 'modifiedMs', 'sizeBytes', 'maxPayloadBytes']) {
+      for (const key of [
+        'fileId',
+        'currentRevision',
+        'exists',
+        'modifiedMs',
+        'sizeBytes',
+        'maxPayloadBytes',
+        'supportedVersions',
+      ]) {
         if (metadata[key] !== undefined) {
           this[key] = metadata[key];
         }

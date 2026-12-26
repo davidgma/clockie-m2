@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { MessageBus, MESSAGE_TARGETS, MESSAGE_TYPES } from '../extension-src/services/message_bus.js';
 import { SnippetStorageService } from '../extension-src/services/storage_service.js';
 import { H2ExtensionBridgeClient } from '../extension-src/services/h2_bridge_client.js';
+import { extractH2Entries } from '../extension-src/shared/h2_formatters.js';
 import {
   BridgeError,
   ExtensionContextInvalidatedError,
@@ -163,7 +164,7 @@ test('SnippetStorageService migrates legacy shortcuts, normalizes colors, filter
   service.dispose();
 });
 
-test('H2ExtensionBridgeClient reconnects on SESSION_EXPIRED, surfaces CONFLICT metadata, enforces timeouts, and disposes cleanly', async () => {
+test('H2ExtensionBridgeClient negotiates v1.7+, propagates negotiatedVersion, reconnects on SESSION_EXPIRED, surfaces CONFLICT/UNSUPPORTED_VERSION, and disposes cleanly', async () => {
   const sent = [];
   let connectCount = 0;
   let readAttempt = 0;
@@ -174,12 +175,16 @@ test('H2ExtensionBridgeClient reconnects on SESSION_EXPIRED, surfaces CONFLICT m
       sent.push(msg);
       if (msg.type === 'H2_CONNECT_REQ') {
         assert.equal('sessionId' in msg, false, 'H2_CONNECT_REQ must omit sessionId');
+        assert.equal(msg.protocolVersion, '1.7', 'H2_CONNECT_REQ must send protocolVersion 1.7');
+        assert.deepEqual(msg.supportedVersions, ['1.7']);
         connectCount++;
         callback({
           success: true,
+          negotiatedVersion: connectCount === 1 ? '1.7' : '1.8',
+          supportedVersions: ['1.8', '1.7'],
           sessionId: `sess_${connectCount}`,
           accessMode: 'readwrite',
-          capabilities: { createFolders: true },
+          capabilities: { createFolders: true, launchedDrivePaths: true },
           drives: {
             pcloud: { connected: true, visible: true },
             gdrive: { connected: true, visible: false },
@@ -192,14 +197,17 @@ test('H2ExtensionBridgeClient reconnects on SESSION_EXPIRED, surfaces CONFLICT m
       if (msg.type === 'H2_READ_FILE_REQ') {
         readAttempt++;
         if (readAttempt === 1) {
+          assert.equal(msg.protocolVersion, '1.7');
           callback({ success: false, reasonCode: 'SESSION_EXPIRED', error: 'Session expired.' });
           return;
         }
+        assert.equal(msg.protocolVersion, '1.8', 'retried request must stamp newly negotiatedVersion');
         callback({ success: true, content: '{"snippets":[]}' });
         return;
       }
 
       if (msg.type === 'H2_SAVE_FILE_REQ') {
+        assert.equal(msg.protocolVersion, '1.8');
         callback({
           success: false,
           reasonCode: 'CONFLICT',
@@ -212,6 +220,7 @@ test('H2ExtensionBridgeClient reconnects on SESSION_EXPIRED, surfaces CONFLICT m
       }
 
       if (msg.type === 'H2_DISCONNECT_REQ') {
+        assert.equal(msg.protocolVersion, '1.8', 'dispose disconnect must stamp negotiatedVersion');
         callback({ success: true });
       }
     },
@@ -254,12 +263,41 @@ test('H2ExtensionBridgeClient reconnects on SESSION_EXPIRED, surfaces CONFLICT m
     'dispose() should send a best-effort H2_DISCONNECT_REQ',
   );
 
+  const unsupportedClient = new H2ExtensionBridgeClient('Clockie m2', 'target_ext', {
+    runtimeApi: {
+      lastError: null,
+      sendMessage: (_id, _msg, cb) =>
+        cb({
+          success: false,
+          reasonCode: 'UNSUPPORTED_VERSION',
+          supportedVersions: ['2.0'],
+          error: 'Protocol mismatch',
+        }),
+    },
+    timeoutMs: 80,
+  });
+  const unsupportedProbe = await unsupportedClient.probeStatus();
+  assert.equal(unsupportedProbe.reasonCode, 'UNSUPPORTED_VERSION');
+  assert.match(unsupportedProbe.statusMessage, /2\.0/);
+  unsupportedClient.dispose();
+
   const hangingClient = new H2ExtensionBridgeClient('Clockie m2', 'target_ext', {
     runtimeApi: { lastError: null, sendMessage: () => {} },
     timeoutMs: 30,
   });
   await assert.rejects(() => hangingClient.reconnect(), TimeoutError);
   hangingClient.dispose();
+
+  const parsedEntries = extractH2Entries(
+    {
+      folders: [{ itemType: 'folder', name: 'backups', relativePath: 'backups', folderId: 'd1' }],
+      files: [{ itemType: 'file', name: 'config.json', relativePath: 'config.json', fileId: 'f1', sizeBytes: 512 }],
+    },
+    '',
+  );
+  assert.equal(parsedEntries.length, 2);
+  assert.equal(parsedEntries[0].isFolder, true);
+  assert.equal(parsedEntries[1].name, 'config.json');
 });
 
 test('Static integrity: ES imports, HTML DOM IDs, CSS preferences, and file size hygiene', () => {

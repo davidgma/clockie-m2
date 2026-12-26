@@ -1,17 +1,18 @@
 /**
- * Clockie m2 — Clockie H2 Bridge v1.6 Extension-to-Extension Client (Infrastructure Layer)
+ * Clockie m2 — Clockie H2 Bridge v1.7 Extension-to-Extension Client (Infrastructure Layer)
  *
  * Purpose:
- * - Implements Chrome extension-to-extension messaging against Clockie H2 (protocol H2_CLOUD_BRIDGE v1.6)
- *   for cloud folder browsing, file stat/read/save, and folder creation with typed BridgeError/TimeoutError
- *   and clean dispose() cancellation of in-flight timers.
+ * - Implements Chrome extension-to-extension messaging against Clockie H2 (protocol H2_CLOUD_BRIDGE v1.7)
+ *   with multi-version negotiation (supportedVersions / negotiatedVersion), cloud folder browsing,
+ *   file stat/read/save, folder creation, typed BridgeError/TimeoutError, and dispose() cleanup.
  */
 
 import { BridgeError, TimeoutError } from '../shared/errors.js';
 
 export const CLOCKIE_H2_EXTENSION_ID = 'kcbcgpniicljdpdopknnncgcnbkbcmnd';
 export const PROTOCOL_NAME = 'H2_CLOUD_BRIDGE';
-export const PROTOCOL_VERSION = '1.6';
+export const PROTOCOL_VERSION = '1.7';
+export const CLIENT_SUPPORTED_VERSIONS = Object.freeze([PROTOCOL_VERSION]);
 const DEFAULT_REQUEST_TIMEOUT_MS = 15000;
 
 export const CLOUD_DRIVE_META = Object.freeze([
@@ -30,6 +31,8 @@ export class H2ExtensionBridgeClient {
     this.targetExtensionId = targetExtensionId;
     this._runtimeOverride = runtimeApi;
     this._defaultTimeoutMs = timeoutMs;
+    this.supportedVersions = CLIENT_SUPPORTED_VERSIONS.slice();
+    this.protocolVersion = this.supportedVersions[0];
     this.sessionId = null;
     this.sessionInfo = null;
     this._reconnectPromise = null;
@@ -42,7 +45,7 @@ export class H2ExtensionBridgeClient {
   }
 
   /**
-   * Sends a single v1.6 request to Clockie H2 via chrome.runtime.sendMessage with a timeout guard.
+   * Sends a single v1.7+ request to Clockie H2 via chrome.runtime.sendMessage with a timeout guard.
    */
   _sendOnce(type, payload = {}, timeoutMs = this._defaultTimeoutMs) {
     return new Promise((resolve, reject) => {
@@ -83,13 +86,13 @@ export class H2ExtensionBridgeClient {
       const requestId = `${type}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       const message = {
         protocol: PROTOCOL_NAME,
-        protocolVersion: PROTOCOL_VERSION,
+        protocolVersion: this.protocolVersion,
         requestId,
         type,
         ...payload,
       };
 
-      // Omit sessionId on H2_CONNECT_REQ per Bridge v1.6 specification.
+      // Omit sessionId on H2_CONNECT_REQ per Bridge v1.7 specification.
       if (type !== 'H2_CONNECT_REQ' && this.sessionId) {
         message.sessionId = this.sessionId;
       }
@@ -116,6 +119,9 @@ export class H2ExtensionBridgeClient {
             return;
           }
 
+          if (reply.negotiatedVersion) {
+            this.protocolVersion = String(reply.negotiatedVersion);
+          }
           if (reply.sessionId) {
             this.sessionId = reply.sessionId;
           }
@@ -133,7 +139,7 @@ export class H2ExtensionBridgeClient {
   }
 
   /**
-   * Initiates or re-establishes a v1.6 bridge session (single-flight safe).
+   * Initiates or re-establishes a v1.7+ bridge session (single-flight safe) and stores negotiatedVersion.
    */
   async reconnect() {
     if (this._reconnectPromise) {
@@ -144,11 +150,15 @@ export class H2ExtensionBridgeClient {
       const previousSessionId = this.sessionId || undefined;
       this.sessionId = null;
       this.sessionInfo = null;
+      this.protocolVersion = this.supportedVersions[0];
       this.sessionInfo = await this._sendOnce('H2_CONNECT_REQ', {
         clientName: this.clientName,
         previousSessionId,
-        supportedVersions: [PROTOCOL_VERSION],
+        supportedVersions: this.supportedVersions,
       });
+      if (this.sessionInfo && this.sessionInfo.negotiatedVersion) {
+        this.protocolVersion = String(this.sessionInfo.negotiatedVersion);
+      }
       return this.sessionInfo;
     })().finally(() => {
       this._reconnectPromise = null;
@@ -242,7 +252,11 @@ export class H2ExtensionBridgeClient {
       } else if (reasonCode === 'BRIDGE_DISABLED') {
         statusMessage = 'The Clockie H2 bridge is currently disabled in Clockie H2.';
       } else if (reasonCode === 'UNSUPPORTED_VERSION') {
-        statusMessage = 'Clockie H2 reported an incompatible bridge protocol version.';
+        const supported =
+          err && Array.isArray(err.supportedVersions) && err.supportedVersions.length > 0
+            ? ` (Clockie H2 supports: ${err.supportedVersions.join(', ')})`
+            : '';
+        statusMessage = `Clockie H2 reported an incompatible bridge protocol version${supported}.`;
       } else if (reasonCode === 'PRERENDERING') {
         statusMessage = 'Page is prerendering — click Re-check once active.';
       } else if (reasonCode === 'TIMEOUT') {
@@ -343,6 +357,7 @@ export class H2ExtensionBridgeClient {
     this._activeTimers.clear();
 
     const oldSession = this.sessionId;
+    const negotiatedProtocolVersion = this.protocolVersion;
     this.sessionId = null;
     this.sessionInfo = null;
     const runtime = this._getRuntime();
@@ -353,7 +368,7 @@ export class H2ExtensionBridgeClient {
           this.targetExtensionId,
           {
             protocol: PROTOCOL_NAME,
-            protocolVersion: PROTOCOL_VERSION,
+            protocolVersion: negotiatedProtocolVersion,
             requestId: `H2_DISCONNECT_REQ_${Date.now()}`,
             type: 'H2_DISCONNECT_REQ',
             sessionId: oldSession,

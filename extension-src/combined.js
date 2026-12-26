@@ -8,7 +8,7 @@
  * - Provides a left-click popup with a 3-month Monday-first calendar, date-range difference calculator, live clock, and SVG colour picker.
  * - Captures a configurable global keyboard trigger (default Ctrl+Shift+,) across all frames (including Google Docs)
  *   to open a Shadow DOM multi-snippet picker with unlimited case-sensitive follow-on key sequences and dynamic placeholders.
- * - Provides a full-screen Snippet Manager with emoji/Lucide/URL/SVG icons, conflict analysis, and JSON / Clockie H2 Bridge v1.6 cloud backup.
+ * - Provides a full-screen Snippet Manager with emoji/Lucide/URL/SVG icons, conflict analysis, and JSON / Clockie H2 Bridge v1.7 cloud backup.
  *
  * Official Documentation Links (Chrome Extension Core Technologies):
  * - Chrome MV3 Service Workers: https://developer.chrome.com/docs/extensions/develop/concepts/service-workers

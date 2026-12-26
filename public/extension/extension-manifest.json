@@ -1,7 +1,11 @@
 {
-  "version": "2.048",
-  "mv3Version": "2.0.4.8",
+  "version": "2.049",
+  "mv3Version": "2.0.4.9",
   "files": [
+    {
+      "path": "LICENSE",
+      "binary": false
+    },
     {
       "path": "N0.svg",
       "binary": false
@@ -40,6 +44,10 @@
     },
     {
       "path": "N9.svg",
+      "binary": false
+    },
+    {
+      "path": "THIRD-PARTY-NOTICES.txt",
       "binary": false
     },
     {
